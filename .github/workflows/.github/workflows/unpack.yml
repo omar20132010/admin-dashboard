@@ -1,0 +1,26 @@
+name: Unpack site archive
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: unpack-site
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack archive if present
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "no archive found, nothing to do"; exit 0; fi
+          unzip -q "${zips[0]}" -d /tmp/site
+          if [ -d /tmp/site/admin-dashboard ]; then SRC=/tmp/site/admin-dashboard; else SRC=/tmp/site; fi
+          cp -a "$SRC"/. .
+          rm -f "${zips[0]}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add dashboard site files from archive" || exit 0
+          git push
